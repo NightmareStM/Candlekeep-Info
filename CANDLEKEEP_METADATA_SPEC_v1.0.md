@@ -1,113 +1,116 @@
 # Candlekeep Metadata Specification v1.0 (`cdlk`)
 
-**Candlekeep Metadata (`cdlk`)** è un formato di metadati aperto, autodescrittivo, *transport-agnostic* e in **strict `camelCase`** progettato per file video locali (film, serie TV, anime, OVA e speciali). Permette ai player e alle librerie multimediali di offrire un'esperienza ricca stile piattaforma streaming — inclusi **marker di riproduzione** (*Skip Intro/Recap/Credits*, scene *post-credits*, capitoli), **X-Ray sincronizzato ai timestamp** e **supporto multilingua compatto** — azzerando la dipendenza dal parsing euristico dei nomi file.
+> **Languages:** **English** · [Italiano (it-IT)](./CANDLEKEEP_METADATA_SPEC_v1.0_it-IT.md)  
+> Official specification and reference libraries on GitHub: https://github.com/NightmareStM/Candlekeep-Info
+
+**Candlekeep Metadata (`cdlk`)** is an open, self-describing, *transport-agnostic*, **strict `camelCase`** metadata format designed for local video files (movies, TV series, anime, OVAs, and specials). It enables media players and libraries to provide a rich streaming-style experience — including **playback markers** (*Skip Intro/Recap/Credits*, *post-credits* scenes, chapters), **timestamp-synced X-Ray**, and **compact multi-language support** — eliminating the need for heuristic filename parsing.
 
 ---
 
-## 1. Architettura & Storage (Transport-Agnostic)
+## 1. Architecture & Storage (Transport-Agnostic)
 
-Un documento `cdlk` è sempre un singolo oggetto JSON UTF-8 con `"schemaVersion": "1.0"`.
+A `cdlk` document is always a single UTF-8 JSON object with `"schemaVersion": "1.0"`.
 
-### Modalità di distribuzione
-1. **Sidecar esterno (`.info.cdlk`)**: file affiancato al video con lo stesso nome base (es. `Episodio01.mkv` → `Episodio01.info.cdlk`). Ideale in fase di editing/condivisione senza remuxare file pesanti.
-2. **Embeddato nel container video**:
-   * **MKV (Matroska)**: come allegato `candlekeep.cdlk` (MIME `application/json` o compresso).
-   * **MP4 (ISO BMFF)**: dentro il box `udta`/`meta` (tag custom `cdlk`).
+### Distribution Modes
+1. **External sidecar (`.info.cdlk`)**: a file placed alongside the video with the same base name (e.g. `Episode01.mkv` → `Episode01.info.cdlk`). Ideal for editing and sharing without remuxing large video files.
+2. **Embedded inside the video container**:
+   * **MKV (Matroska)**: as attachment `candlekeep.cdlk` (MIME `application/json` or compressed).
+   * **MP4 (ISO BMFF)**: inside the `udta`/`meta` box (custom tag `cdlk`).
 
-### Compressione automatica (Magic Bytes)
-Il decoder rileva automaticamente il formato dai primi byte senza richiedere estensioni diverse:
-- `{` (`0x7B`): JSON UTF-8 plain
+### Automatic Compression Detection (Magic Bytes)
+Decoders automatically detect the payload format from the leading bytes without requiring different file extensions:
+- `{` (`0x7B`): Plain UTF-8 JSON
 - `1F 8B`: GZIP
 - `28 B5 2F FD`: Zstandard (Zstd)
 
 ---
 
-## 2. Supporto Multilingua Compatto: *Indexed Locales + Polymorphic Tuple*
+## 2. Compact Multi-Language Support: *Indexed Locales + Polymorphic Tuple*
 
-Per supportare da 1 fino a tutte le lingue del mondo senza ripetere chiavi lingua (`"it"`, `"en"`, `"ja"`, ...) in ogni campo:
+To support anywhere from 1 to all languages worldwide without repeating language keys (`"en"`, `"it"`, `"ja"`, ...) in every field:
 
-1. **Dichiarazione centrale in root (`locales`)**:
+1. **Central root declaration (`locales`)**:
    ```json
-   "locales": ["it", "en", "ja"]
+   "locales": ["en", "it", "ja"]
    ```
-   Se `locales` è omesso o contiene 1 solo elemento (es. `["it"]`), il documento è trattato come monolingua.
-2. **Tipo polimorfico `LocalizedText` (`string | (string | null)[]`)**:
-   - **`string` semplice**: corrisponde automaticamente a `locales[0]` (zero overhead per file monolingua o nomi propri invarianti come molti attori).
-   - **Array posizionale**: l'elemento `i` corrisponde alla lingua `locales[i]`.
-3. **Regole di compattazione per tool ed exporter**:
-   - Usare `""` (stringa vuota, 2 caratteri in meno rispetto a `null`) per saltare una lingua intermedia non tradotta (es. `["Titolo IT", "", "原題"]`). I reader accettano comunque sia `""` che `null`.
-   - **Trailing trim**: omettere sempre i `""`/`null` finali (se `locales` ha 5 lingue ma solo le prime 2 sono presenti, l'array ha lunghezza 2).
-   - **Collasso monolingua**: se il documento è monolingua (`locales` assente o con 1 elemento) o se tutte le traduzioni non vuote coincidono con la prima, serializzare sempre come semplice `string` (non array).
-   - **Omissione campi vuoti**: se una proprietà è totalmente vuota (`""`, `[]`, `{}`), omettere direttamente la proprietà dal JSON.
-4. **Risoluzione a runtime (Fallback Chain)**:
-   1. Lingua preferita dell'utente (match esatto BCP 47, es. `en-US`, poi match sulla lingua base es. `en`).
-   2. Lingua primaria del file (`locales[0]`).
-   3. Primo valore non-null disponibile nell'array.
+   If `locales` is omitted or contains only 1 element (e.g. `["en"]`), the document is treated as monolingual.
+2. **Polymorphic `LocalizedText` type (`string | (string | null)[]`)**:
+   - **Plain `string`**: automatically maps to `locales[0]` (zero overhead for monolingual files or invariant proper nouns such as most actor names).
+   - **Positional array**: element `i` corresponds to language `locales[i]`.
+3. **Compaction rules for tools and exporters**:
+   - Use `""` (empty string, 2 characters shorter than `null`) to skip an untranslated intermediate language (e.g. `["English Title", "", "原題"]`). Readers still accept both `""` and `null`.
+   - **Trailing trim**: always omit trailing `""`/`null` values (if `locales` lists 5 languages but only the first 2 are present, the array length must be 2).
+   - **Monolingual collapse**: if the document is monolingual (`locales` absent or length 1) or all non-empty translations match the first one, always serialize as a plain `string` rather than an array.
+   - **Omit empty properties**: if a property is completely empty (`""`, `[]`, `{}`), omit the key from the JSON entirely.
+4. **Runtime resolution (Fallback Chain)**:
+   1. User's preferred language (exact BCP 47 match, e.g. `en-US`, then base language match, e.g. `en`).
+   2. Primary document language (`locales[0]`).
+   3. First non-empty value available in the array.
 
 ---
 
-## 3. Schema Dati Completo (`camelCase`)
+## 3. Complete Data Schema (`camelCase`)
 
-| Campo | Tipo | Obblig. | Descrizione |
+| Field | Type | Req. | Description |
 | :--- | :--- | :---: | :--- |
-| `schemaVersion` | `string` | Sì | Sempre `"1.0"` |
-| `locales` | `string[]` | No | Codici BCP 47 ordinati (es. `["it", "en", "ja"]`) |
-| `contentType` | `"movie" \| "episode" \| "ova" \| "special"` | No | Tipologia del contenuto |
-| `imdbId`, `tmdbId`, `tvdbId`, `anilistId`, `malId` | `string` / `number` | No | Identificativi esterni (usati come *anchor* sicura) |
-| `title` | `LocalizedText` | No | Titolo del film o dell'episodio |
-| `originalTitle` | `string` | No | Titolo originale unico (non duplicato per lingua) |
-| `seriesTitle` | `LocalizedText` | No | Titolo della serie (per episodi) |
-| `seasonNumber`, `episodeNumber`, `absoluteEpisodeNumber` | `number` | No | Numerazione episodio |
-| `sortTitle` | `string` | No | Titolo per ordinamento alfabetico |
-| `releaseYear`, `releaseDate` | `number` / `string` | No | Anno e data ISO 8601 (`YYYY-MM-DD`) |
-| `ageRating`, `originalLanguage` | `string` | No | Classificazione età (es. `"TV-MA"`) e lingua originale |
-| `genres` | `string[]` | No | Codici canonici brevi in inglese (`"action"`, `"scifi"`, `"fantasy"`, `"drama"`, `"comedy"`, `"anime"`, ...) |
-| `tags` | `string[]` | No | Tag/parole chiave liberi |
-| `tagline`, `synopsis`, `episodeSynopsis` | `LocalizedText` | No | Frase ad effetto e trame |
-| `productionCompany`, `productionUrl`, `officialUrl` | `string` | No | Studio di produzione e URL ufficiali |
-| `suggestedCollection`, `collections` | `LocalizedText` / `LocalizedText[]` | No | Collezione/saga di appartenenza |
-| `poster`, `backdrop`, `clearLogo` | `string` | No | Asset visivi (data URI, `attach://...`, URL o path locale) |
-| `markers` | `object` | No | Intervalli in **ms**: `recap`, `intro`, `outro`, `credits`, `postCreditsScenes[]`, `chapters[]` (`title` è `LocalizedText`) |
+| `schemaVersion` | `string` | Yes | Always `"1.0"` |
+| `locales` | `string[]` | No | Ordered BCP 47 codes (e.g. `["en", "it", "ja"]`) |
+| `contentType` | `"movie" \| "episode" \| "ova" \| "special"` | No | Type of media item |
+| `imdbId`, `tmdbId`, `tvdbId`, `anilistId`, `malId` | `string` / `number` | No | External identifiers (used as reliable *anchors*) |
+| `title` | `LocalizedText` | No | Movie or episode title |
+| `originalTitle` | `string` | No | Unique original title (never duplicated per locale) |
+| `seriesTitle` | `LocalizedText` | No | Parent series title (for episodes) |
+| `seasonNumber`, `episodeNumber`, `absoluteEpisodeNumber` | `number` | No | Episode numbering |
+| `sortTitle` | `string` | No | Title used for alphabetical sorting |
+| `releaseYear`, `releaseDate` | `number` / `string` | No | Release year and ISO 8601 date (`YYYY-MM-DD`) |
+| `ageRating`, `originalLanguage` | `string` | No | Age rating (e.g. `"TV-MA"`) and original language code |
+| `genres` | `string[]` | No | Short canonical English codes (`"action"`, `"scifi"`, `"fantasy"`, `"drama"`, `"comedy"`, `"anime"`, ...) |
+| `tags` | `string[]` | No | Freeform tags/keywords |
+| `tagline`, `synopsis`, `episodeSynopsis` | `LocalizedText` | No | Tagline and full descriptions |
+| `productionCompany`, `productionUrl`, `officialUrl` | `string` | No | Studio name and official URLs |
+| `suggestedCollection`, `collections` | `LocalizedText` / `LocalizedText[]` | No | Franchise or collection grouping |
+| `poster`, `backdrop`, `clearLogo` | `string` | No | Visual assets (data URI, `attach://...`, URL, or local path) |
+| `markers` | `object` | No | Ranges in **ms**: `recap`, `intro`, `outro`, `credits`, `postCreditsScenes[]`, `chapters[]` (`title` is `LocalizedText`) |
 | `cast` | `array` | No | `{ castId, actorName?, characterName?, role?, imdbPersonId?, avatar?, characterNote? }` (`role`: `"main" \| "supporting" \| "guest" \| "voice" \| "cameo"`) |
 | `appearances` | `array` | No | `{ startMs, endMs, castIds: string[], sceneNote?: LocalizedText }` |
 
 ---
 
-## 4. Linee Guida Immagini & Avatar X-Ray
+## 4. Image & X-Ray Avatar Guidelines
 
-### Modalità di inclusione
-- **Data URI Base64 embeddato nel JSON** (es. `data:image/jxl;base64,...` o `data:image/webp;base64,...`): massima portabilità offline in un singolo `.info.cdlk`, aumenta leggermente la dimensione del payload.
-- **Riferimento ad allegato interno MKV (`attach://...`)** (es. `attach://cast01.jxl` o `attach://poster.webp`): mantiene il JSON leggerissimo separando i binari delle immagini negli allegati Matroska.
-- **URL HTTPS o path relativo locale**: peso zero nel JSON, richiede rete o file affiancati.
+### Inclusion Modes
+- **Embedded Base64 Data URI** (e.g. `data:image/jxl;base64,...` or `data:image/webp;base64,...`): maximum offline portability in a single `.info.cdlk` file, at a modest payload size increase.
+- **Internal MKV attachment reference (`attach://...`)** (e.g. `attach://cast01.jxl` or `attach://poster.webp`): keeps the JSON tiny by storing binary image assets inside Matroska attachments.
+- **HTTPS URL or relative local path**: zero JSON overhead; requires network access or sidecar files.
 
-### Dimensioni consigliate
-- **Avatar / Ritratti Cast X-Ray**: **`128x128`** o **`160x160` px** (rapporto 1:1 o crop centrato sul volto), ideale per bilanciare nitidezza nell'overlay e peso contenuto.
+### Recommended Dimensions
+- **X-Ray Cast Avatars / Portraits**: **`128x128`** or **`160x160` px** (1:1 aspect ratio or face-centered crop), balancing overlay sharpness and compact file size.
 
-### Ordine di preferenza dei formati a cascata
-1. **JPEG XL (`jxl`)** — miglior rapporto qualità/peso in assoluto.
-2. **WebP (`webp`)** — eccellente compressione e ampio supporto nativo nei browser/Electron.
-3. **JPEG (`jpg`)** — massima compatibilità universale per fotografie e ritratti.
-4. **PNG (`png`)** — riservato a loghi trasparenti (`clearLogo`) o quando la trasparenza lossless è indispensabile.
+### Preferred Format Cascade
+1. **JPEG XL (`jxl`)** — best overall quality-to-size ratio.
+2. **WebP (`webp`)** — excellent compression and broad native browser/Electron support.
+3. **JPEG (`jpg`)** — universal compatibility for photographs and portraits.
+4. **PNG (`png`)** — reserved for transparent logos (`clearLogo`) or when lossless transparency is required.
 
-*I reader conformi devono accettare in ingresso tutti e quattro i formati (inclusi `data:image/jxl;base64,...` e `attach://...`) con fallback pulito qualora il decoder locale non supporti un formato opzionale.*
+*Compliant readers should accept all four formats (including `data:image/jxl;base64,...` and `attach://...`) with a clean fallback if a local decoder does not support an optional format.*
 
 ---
 
-## 5. Esempi Pratici
+## 5. Practical Examples
 
-### A. Esempio Monolingua Compatto (`locales: ["it"]`)
+### A. Compact Monolingual Example (`locales: ["en"]`)
 ```json
 {
   "schemaVersion": "1.0",
-  "locales": ["it"],
+  "locales": ["en"],
   "contentType": "movie",
   "imdbId": "tt0133093",
-  "title": "Matrix",
+  "title": "The Matrix",
   "originalTitle": "The Matrix",
   "releaseYear": 1999,
   "genres": ["action", "scifi"],
-  "tagline": "Benvenuto nel mondo reale.",
-  "synopsis": "Un programmatore scopre la verità dietro la realtà simulata.",
+  "tagline": "Welcome to the real world.",
+  "synopsis": "A computer hacker learns the truth behind simulated reality.",
   "markers": {
     "credits": { "startMs": 7320000, "endMs": 8178000 }
   },
@@ -125,38 +128,38 @@ Per supportare da 1 fino a tutte le lingue del mondo senza ripetere chiavi lingu
       "startMs": 125000,
       "endMs": 240000,
       "castIds": ["cast01"],
-      "sceneNote": "Risveglio davanti al terminale"
+      "sceneNote": "Waking up at the computer terminal"
     }
   ]
 }
 ```
 
-### B. Esempio Multilingua (`locales: ["it", "en", "ja"]`)
+### B. Multi-Language Example (`locales: ["en", "it", "ja"]`)
 ```json
 {
   "schemaVersion": "1.0",
-  "locales": ["it", "en", "ja"],
+  "locales": ["en", "it", "ja"],
   "contentType": "episode",
   "anilistId": 16498,
-  "title": ["A te, 2000 anni dopo", "To You, in 2000 Years", "二千年後の君へ"],
-  "seriesTitle": ["L'attacco dei giganti", "Attack on Titan", "進撃の巨人"],
+  "title": ["To You, in 2000 Years", "A te, 2000 anni dopo", "二千年後の君へ"],
+  "seriesTitle": ["Attack on Titan", "L'attacco dei giganti", "進撃の巨人"],
   "seasonNumber": 1,
   "episodeNumber": 1,
   "absoluteEpisodeNumber": 1,
   "genres": ["action", "drama", "fantasy", "anime"],
-  "synopsis": ["L'umanità vive protetta da tre mura.", "Humanity lives behind three giant walls."],
+  "synopsis": ["Humanity lives behind three giant walls.", "L'umanità vive protetta da tre mura."],
   "markers": {
     "intro": { "startMs": 92000, "endMs": 182000 },
     "outro": { "startMs": 1320000, "endMs": 1410000 },
     "chapters": [
-      { "startMs": 0, "title": ["Prologo", "Prologue", "プロローグ"] }
+      { "startMs": 0, "title": ["Prologue", "Prologo", "プロローグ"] }
     ]
   },
   "cast": [
     {
       "castId": "cast01",
       "actorName": ["Yuki Kaji", "Yuki Kaji", "梶裕貴"],
-      "characterName": ["Eren Jaeger", "Eren Yeager", "エレン・イェーガー"],
+      "characterName": ["Eren Yeager", "Eren Jaeger", "エレン・イェーガー"],
       "role": "voice",
       "avatar": "attach://cast01.jxl"
     }
@@ -164,7 +167,7 @@ Per supportare da 1 fino a tutte le lingue del mondo senza ripetere chiavi lingu
 }
 ```
 
-### C. File Minimale con soli ID Esterni
+### C. Minimal Anchor File (External IDs Only)
 ```json
 {
   "schemaVersion": "1.0",
@@ -178,10 +181,10 @@ Per supportare da 1 fino a tutte le lingue del mondo senza ripetere chiavi lingu
 
 ---
 
-## 6. Workflow Consigliato & Embedding CLI
+## 6. Recommended Workflow & CLI Embedding
 
-- **Durante editing e condivisione rapida**: usare il sidecar `<nomeVideo>.info.cdlk` (plain JSON durante le modifiche, compresso GZIP/Zstd per archiviazione con molti avatar).
-- **Distribuzione definitiva**:
+- **During editing and quick sharing**: use the `<videoName>.info.cdlk` sidecar (plain JSON while editing, GZIP/Zstd compressed when archiving with many avatars).
+- **Final container distribution**:
   - **MKV (`mkvmerge`)**:
     ```bash
     mkvmerge -o output.mkv input.mkv --attachment-name candlekeep.cdlk --attachment-mime-type application/json --attach-file movie.info.cdlk
@@ -190,4 +193,4 @@ Per supportare da 1 fino a tutte le lingue del mondo senza ripetere chiavi lingu
     ```bash
     ffmpeg -i input.mp4 -c copy -metadata cdlk="$(cat movie.info.cdlk)" output.mp4
     ```
-- **Interoperabilità `.nfo`**: Candlekeep importa `.nfo` (Kodi/Jellyfin/Emby) in sola lettura come fallback ed esporta in `.nfo` risolvendo la lingua primaria senza perdere eventuali traduzioni aggiuntive nel DB.
+- **`.nfo` interoperability**: Candlekeep imports `.nfo` (Kodi/Jellyfin/Emby) read-only as a fallback and exports `.nfo` using the primary language without discarding additional translations stored in the database.

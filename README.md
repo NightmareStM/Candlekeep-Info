@@ -1,14 +1,22 @@
 # Candlekeep Info (`cdlk`)
 
-Specifica pubblica e librerie di riferimento per **Candlekeep Metadata (`cdlk`)**, il formato aperto e autodescrittivo progettato per file video locali (film, serie TV, anime, OVA e speciali) in [Candlekeep](https://github.com/NightmareStM/Candlekep).
+Public specification and reference libraries for **Candlekeep Metadata (`cdlk`)**, the open, self-describing, `camelCase` metadata format designed for local video files (movies, TV series, anime, OVAs, and specials) in [Candlekeep](https://github.com/NightmareStM/Candlekep).
 
-## Contenuto del repository
+## Specification (Multi-Language)
 
-- [`CANDLEKEEP_METADATA_SPEC_v1.0.md`](./CANDLEKEEP_METADATA_SPEC_v1.0.md) — Specifica completa v1.0 (schema `camelCase`, supporto multilingua compatto `locales` + `LocalizedText`, marker temporali, X-Ray, linee guida immagini e embedding MKV/MP4).
-- [`lib/cdlkLocale.ts`](./lib/cdlkLocale.ts) — Helper per normalizzazione e risoluzione `LocalizedText` (con regole di compattazione e *trailing trim*).
-- [`lib/cdlkCodec.ts`](./lib/cdlkCodec.ts) — Encoder/decoder *transport-agnostic* con rilevamento automatico *magic bytes* (JSON plain, GZIP, Zstandard).
-- [`lib/cdlkContainerService.ts`](./lib/cdlkContainerService.ts) — Lettura e scrittura (embedding lossless) nei container MKV e MP4.
+| Language | File |
+| :--- | :--- |
+| **English** (default) | [`CANDLEKEEP_METADATA_SPEC_v1.0.md`](./CANDLEKEEP_METADATA_SPEC_v1.0.md) |
+| **Italiano (`it-IT`)** | [`CANDLEKEEP_METADATA_SPEC_v1.0_it-IT.md`](./CANDLEKEEP_METADATA_SPEC_v1.0_it-IT.md) |
 
-## Collegamenti
+> **Adding a new translation:** copy `CANDLEKEEP_METADATA_SPEC_v1.0.md` to `CANDLEKEEP_METADATA_SPEC_v1.0_<locale>.md` (using BCP 47 locale tags such as `fr-FR`, `es-ES`, `de-DE`, `ja-JP`) and add a row to the table above.
 
-- Player principale: https://github.com/NightmareStM/Candlekep
+## Reference Libraries
+
+- [`lib/cdlkLocale.ts`](./lib/cdlkLocale.ts) — Helpers for `LocalizedText` normalization, compaction rules (*trailing trim*, monolingual collapse), and runtime fallback resolution.
+- [`lib/cdlkCodec.ts`](./lib/cdlkCodec.ts) — Transport-agnostic encoder/decoder with automatic *magic bytes* detection (plain JSON, GZIP, Zstandard).
+- [`lib/cdlkContainerService.ts`](./lib/cdlkContainerService.ts) — Reading and lossless embedding inside MKV and MP4 containers.
+
+## Links
+
+- Main player repository: https://github.com/NightmareStM/Candlekep
