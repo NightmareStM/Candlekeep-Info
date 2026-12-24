@@ -10,3 +10,4 @@ Zero-dependency libraries organized by language. Each folder includes an **all-i
 | **C++** (C++17) | [`./cpp`](./cpp) | [`candlekeep_info.hpp`](./cpp/candlekeep_info.hpp) | Header-only: magic bytes, `LocalizedText` fallback/compaction, X-Ray lookup |
 | **C** (C99) | [`./c`](./c) | [`candlekeep_info.h`](./c/candlekeep_info.h) + [`candlekeep_info.c`](./c/candlekeep_info.c) | Magic bytes detection, BCP 47 matcher, `LocalizedText` fallback |
 | **Java** (Java 11+) | [`./java`](./java) | [`CandlekeepInfo.java`](./java/CandlekeepInfo.java) | Single-file: GZIP codec, `LocalizedText` fallback/compaction, X-Ray lookup |
+| **PHP** (PHP 8.0+) | [`./php`](./php) | [`CandlekeepInfo.php`](./php/CandlekeepInfo.php) | Single-file: magic bytes, `gzdecode`/`gzencode` GZIP codec, `LocalizedText`, X-Ray lookup |

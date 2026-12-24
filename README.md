@@ -19,6 +19,7 @@ Public specification and reference libraries for **Candlekeep Metadata (`cdlk`)*
 - **C++ (C++17)** ([`lib/cpp/candlekeep_info.hpp`](./lib/cpp/candlekeep_info.hpp)) — Header-only library with structs, magic-bytes detection, `LocalizedText` helpers, and X-Ray lookup.
 - **C (C99)** ([`lib/c/candlekeep_info.h`](./lib/c/candlekeep_info.h), [`lib/c/candlekeep_info.c`](./lib/c/candlekeep_info.c)) — Lightweight magic-bytes detection and BCP 47 fallback resolver.
 - **Java (11+)** ([`lib/java/CandlekeepInfo.java`](./lib/java/CandlekeepInfo.java)) — Single-file library with GZIP codec, `LocalizedText` helpers, and X-Ray lookup.
+- **PHP (8.0+)** ([`lib/php/CandlekeepInfo.php`](./lib/php/CandlekeepInfo.php)) — Single-file library with magic-bytes detection, GZIP codec, `LocalizedText` helpers, and X-Ray lookup.
 
 ## Links
 
